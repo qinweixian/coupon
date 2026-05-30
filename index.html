@@ -34,24 +34,27 @@
             align-items: center; min-height: 300px; justify-content: center;
         }
         
-        /* ✅ 核心修复：隐藏 qrcode.js 自动生成的冗余 img 标签，只保留 canvas */
+        /* ✅ 微信长按适配：隐藏Canvas，只显示转换后的img */
         #qrcode-container {
             padding: 10px;
             border: 1px solid #eee;
             border-radius: 8px;
             background: #fff;
             line-height: 0; 
-            width: 242px; /* 220 + 10*2 padding */
+            width: 242px;
             height: 242px;
             display: flex;
             align-items: center;
             justify-content: center;
         }
-        #qrcode-container img { display: none !important; }
-        #qrcode-container canvas {
+        #qrcode-container canvas { display: none !important; }
+        #qrcode-container img {
             display: block !important;
             width: 220px !important;
             height: 220px !important;
+            /* 禁止用户拖拽图片导致干扰长按识别 */
+            -webkit-user-drag: none;
+            user-select: none;
         }
 
         .qrcode-desc { margin-top: 15px; font-size: 14px; color: #555; text-align: center; }
@@ -103,7 +106,6 @@ const Obfuscator = (() => {
  *  2. 配置区
  * ============================================
  */
-
 const CONFIG = {
     tab1: {
         cipher: '003b0001001a003b001a0054007f004e00140011001c004300470058004a003a001b004000280007004100310011001b0044006200510040005d0048003d0012002d0024001c001e003f000f0038001e005f0040001d007c0054003e0005003a0024003e003600110011000200540054004a00710059004500360048002a00080059005e006000510042005b000200020001000400070027001c0003002e001a001a0031000c00020056',
@@ -115,7 +117,6 @@ const CONFIG = {
     }
 };
 
-// 预解密缓存
 const decodedUrls = {};
 function initUrls() {
     for (const [k, v] of Object.entries(CONFIG)) {
@@ -145,8 +146,6 @@ function switchTab(tabId, el) {
         return;
     }
 
-    // ✅ 修复：每次切换直接重建整个内容区DOM
-    // 这比手动调用 clear() 更彻底，完全杜绝旧 Canvas/img 残留
     const fullUrl = baseUrl + getFutureTimestamp();
     contentArea.innerHTML = `
         <div style="text-align:center;">
@@ -155,14 +154,46 @@ function switchTab(tabId, el) {
         </div>`;
 
     try {
-        new QRCode(document.getElementById('qrcode-container'), {
+        const container = document.getElementById('qrcode-container');
+        
+        // ✅ 关键修复：强制使用 Canvas 渲染模式，以便我们手动提取 DataURL
+        new QRCode(container, {
             text: fullUrl,
             width: 220,
             height: 220,
             colorDark: "#000000",
             colorLight: "#ffffff",
-            correctLevel: QRCode.CorrectLevel.H
+            correctLevel: QRCode.CorrectLevel.H,
+            useSVG: false // 确保使用 Canvas 而非 SVG
         });
+
+        // ✅ 等待 QRCode 内部异步渲染完成后，将 Canvas 转为 img
+        // qrcode.js 内部使用了 setTimeout 0 进行绘制，所以这里用 requestAnimationFrame + setTimeout 确保时序正确
+        requestAnimationFrame(() => {
+            setTimeout(() => {
+                const canvas = container.querySelector('canvas');
+                const oldImg = container.querySelector('img');
+                
+                if (canvas) {
+                    try {
+                        const dataUrl = canvas.toDataURL('image/png');
+                        
+                        // 创建新的、对微信友好的 img 标签
+                        const wxImg = document.createElement('img');
+                        wxImg.src = dataUrl;
+                        wxImg.alt = '优惠券二维码';
+                        
+                        // 移除旧的自动生成元素，插入新图片
+                        if (oldImg) oldImg.remove();
+                        canvas.remove();
+                        container.appendChild(wxImg);
+                    } catch (e) {
+                        console.error('Canvas转图片失败:', e);
+                    }
+                }
+            }, 50);
+        });
+
     } catch (e) {
         console.error('二维码生成失败:', e);
         document.getElementById('qrcode-container').outerHTML = 
