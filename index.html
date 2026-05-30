@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>优惠券领取</title>
+    <script src="https://cdn.bootcdn.net/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: #f5f5f5;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .container {
+            width: 100%; max-width: 400px; background: #fff;
+            border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            overflow: hidden; margin-top: 40px;
+        }
+        .tabs { display: flex; border-bottom: 1px solid #e0e0e0; }
+        .tab {
+            flex: 1; padding: 16px; text-align: center; font-size: 16px;
+            font-weight: 600; color: #666; cursor: pointer;
+            transition: all 0.3s ease; border-bottom: 3px solid transparent;
+            user-select: none;
+        }
+        .tab.active { color: #007bff; border-bottom-color: #007bff; background-color: #f8f9fa; }
+        .content {
+            padding: 30px 20px; display: flex; flex-direction: column;
+            align-items: center; min-height: 300px; justify-content: center;
+        }
+        
+        /* ✅ 核心修复：隐藏 qrcode.js 自动生成的冗余 img 标签，只保留 canvas */
+        #qrcode-container {
+            padding: 10px;
+            border: 1px solid #eee;
+            border-radius: 8px;
+            background: #fff;
+            line-height: 0; 
+            width: 242px; /* 220 + 10*2 padding */
+            height: 242px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        #qrcode-container img { display: none !important; }
+        #qrcode-container canvas {
+            display: block !important;
+            width: 220px !important;
+            height: 220px !important;
+        }
+
+        .qrcode-desc { margin-top: 15px; font-size: 14px; color: #555; text-align: center; }
+        .qrcode-error {
+            width: 220px; height: 220px; display: flex; align-items: center;
+            justify-content: center; border: 1px dashed #ccc; border-radius: 8px;
+            color: #e74c3c; font-size: 13px; text-align: center; line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="tabs">
+            <div class="tab active" data-tab="tab1">001</div>
+            <div class="tab" data-tab="tab2">002</div>
+        </div>
+        <div class="content" id="contentArea"></div>
+    </div>
+
+<script>
+/**
+ * ============================================
+ *  1. 自定义混淆模块 (XOR + Hex)
+ * ============================================
+ */
+const Obfuscator = (() => {
+    const KEY = 'SunKinPark2026!'; 
+
+    function encode(str) {
+        let r = '';
+        for (let i = 0; i < str.length; i++)
+            r += (str.charCodeAt(i) ^ KEY.charCodeAt(i % KEY.length)).toString(16).padStart(4, '0');
+        return r;
+    }
+
+    function decode(hex) {
+        try {
+            let r = '';
+            for (let i = 0; i < hex.length; i += 4)
+                r += String.fromCharCode(parseInt(hex.substr(i, 4), 16) ^ KEY.charCodeAt((i / 4) % KEY.length));
+            return r;
+        } catch (e) { return ''; }
+    }
+    return { encode, decode };
+})();
+
+/**
+ * ============================================
+ *  2. 配置区
+ * ============================================
+ */
+
+const CONFIG = {
+    tab1: {
+        cipher: '003b0001001a003b001a0054007f004e00140011001c004300470058004a003a001b004000280007004100310011001b0044006200510040005d0048003d0012002d0024001c001e003f000f0038001e005f0040001d007c0054003e0005003a0024003e003600110011000200540054004a00710059004500360048002a00080059005e006000510042005b000200020001000400070027001c0003002e001a001a0031000c00020056',
+        desc: '扫描领取 001 优惠券'
+    },
+    tab2: {
+        cipher: '003b0001001a003b001a0054007f004e00140011001c004300470058004a003a001b004000280007004100310011001b0044006200510040005d0048003d0012002d0024001c001e003f000f0038001e005f0040001d007c0054003e0005003a0024003e003600110011000200540054004a00710059004500360048002a00080059005e006000510042005b000200020007000600070027001c0003002e001a001a0031000c00020056', // 同上方式生成
+        desc: '扫描领取 002 优惠券'
+    }
+};
+
+// 预解密缓存
+const decodedUrls = {};
+function initUrls() {
+    for (const [k, v] of Object.entries(CONFIG)) {
+        decodedUrls[k] = Obfuscator.decode(v.cipher);
+    }
+}
+
+/**
+ * ============================================
+ *  3. 业务逻辑
+ * ============================================
+ */
+function getFutureTimestamp() {
+    return Math.floor(Date.now() / 1000) + 300;
+}
+
+function switchTab(tabId, el) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    if (el) el.classList.add('active');
+
+    const contentArea = document.getElementById('contentArea');
+    const baseUrl = decodedUrls[tabId];
+    const desc = CONFIG[tabId]?.desc || '';
+
+    if (!baseUrl) {
+        contentArea.innerHTML = `<div class="qrcode-error">⚠️ 配置错误<br>请检查密文是否正确</div>`;
+        return;
+    }
+
+    // ✅ 修复：每次切换直接重建整个内容区DOM
+    // 这比手动调用 clear() 更彻底，完全杜绝旧 Canvas/img 残留
+    const fullUrl = baseUrl + getFutureTimestamp();
+    contentArea.innerHTML = `
+        <div style="text-align:center;">
+            <div id="qrcode-container"></div>
+            <div class="qrcode-desc">${desc}</div>
+        </div>`;
+
+    try {
+        new QRCode(document.getElementById('qrcode-container'), {
+            text: fullUrl,
+            width: 220,
+            height: 220,
+            colorDark: "#000000",
+            colorLight: "#ffffff",
+            correctLevel: QRCode.CorrectLevel.H
+        });
+    } catch (e) {
+        console.error('二维码生成失败:', e);
+        document.getElementById('qrcode-container').outerHTML = 
+            `<div class="qrcode-error">😞 二维码生成失败<br>请刷新页面重试</div>`;
+    }
+}
+
+// 初始化
+window.onload = () => {
+    if (typeof QRCode === 'undefined') {
+        document.getElementById('contentArea').innerHTML = 
+            `<div class="qrcode-error">😞 核心组件加载失败<br>请检查网络后刷新页面</div>`;
+        return;
+    }
+
+    initUrls();
+    
+    document.querySelector('.tabs').addEventListener('click', e => {
+        const tab = e.target.closest('.tab');
+        if (tab?.dataset.tab) switchTab(tab.dataset.tab, tab);
+    });
+
+    const first = document.querySelector('.tab.active');
+    switchTab(first?.dataset.tab || 'tab1', first);
+};
+</script>
+</body>
+</html>
