@@ -2,76 +2,169 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>优惠券领取</title>
     <script src="https://cdn.bootcdn.net/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        html, body { height: 100%; }
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-            background-color: #f5f5f5;
-            padding: 20px;
+            background: linear-gradient(160deg, #4f6ef7 0%, #6a5cff 45%, #8f5cf0 100%);
+            background-attachment: fixed;
+            color: #1c2333;
+            padding: calc(env(safe-area-inset-top, 0px) + 16px) 16px calc(env(safe-area-inset-bottom, 0px) + 24px);
             min-height: 100vh;
+            min-height: 100dvh;
             display: flex;
             flex-direction: column;
             align-items: center;
         }
-        .container {
-            width: 100%; max-width: 400px; background: #fff;
-            border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-            overflow: hidden; margin-top: 40px;
-        }
-        .tabs { display: flex; border-bottom: 1px solid #e0e0e0; }
-        .tab {
-            flex: 1; padding: 16px; text-align: center; font-size: 16px;
-            font-weight: 600; color: #666; cursor: pointer;
-            transition: all 0.3s ease; border-bottom: 3px solid transparent;
-            user-select: none;
-        }
-        .tab.active { color: #007bff; border-bottom-color: #007bff; background-color: #f8f9fa; }
-        .content {
-            padding: 30px 20px; display: flex; flex-direction: column;
-            align-items: center; min-height: 300px; justify-content: center;
-        }
-        
-        /* ✅ 微信长按适配：隐藏Canvas，只显示转换后的img */
-        #qrcode-container {
-            padding: 10px;
-            border: 1px solid #eee;
-            border-radius: 8px;
+        .page { width: 100%; max-width: 420px; }
+
+        /* ===== 顶部标题 ===== */
+        .header { text-align: center; color: #fff; padding: 14px 0 20px; }
+        .header h1 { font-size: 21px; font-weight: 700; letter-spacing: 1px; }
+        .header p { margin-top: 6px; font-size: 13px; opacity: .85; }
+
+        /* ===== 卡片 ===== */
+        .card {
             background: #fff;
-            line-height: 0; 
-            width: 242px;
-            height: 242px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
+            border-radius: 18px;
+            box-shadow: 0 10px 30px rgba(30, 34, 90, .18);
+            padding: 18px 16px;
+            margin-bottom: 16px;
         }
-        #qrcode-container canvas { display: none !important; }
-        #qrcode-container img {
-            display: block !important;
-            width: 220px !important;
-            height: 220px !important;
-            /* 禁止用户拖拽图片导致干扰长按识别 */
-            -webkit-user-drag: none;
-            user-select: none;
+        .card-title {
+            font-size: 14px; font-weight: 600; color: #8a90a6;
+            margin-bottom: 14px; display: flex; align-items: center; gap: 6px;
+        }
+        .card-title::before {
+            content: ''; width: 4px; height: 14px; border-radius: 2px;
+            background: linear-gradient(180deg, #4f6ef7, #8f5cf0);
         }
 
-        .qrcode-desc { margin-top: 15px; font-size: 14px; color: #555; text-align: center; }
-        .qrcode-error {
-            width: 220px; height: 220px; display: flex; align-items: center;
-            justify-content: center; border: 1px dashed #ccc; border-radius: 8px;
-            color: #e74c3c; font-size: 13px; text-align: center; line-height: 1.6;
+        /* ===== 编号按钮网格 ===== */
+        .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+        .btn {
+            border: 1px solid #e4e7f2; background: #f6f7fc; color: #2a3350;
+            border-radius: 12px; height: 52px; font-size: 18px; font-weight: 700;
+            font-family: 'SF Mono', Menlo, Consolas, monospace;
+            cursor: pointer; transition: transform .12s ease, box-shadow .2s ease,
+                background .2s ease, color .2s ease, border-color .2s ease;
         }
+        .btn:active { transform: scale(.94); }
+        .btn.active {
+            background: linear-gradient(135deg, #4f6ef7, #8f5cf0);
+            border-color: transparent; color: #fff;
+            box-shadow: 0 6px 16px rgba(106, 92, 255, .4);
+        }
+
+        /* ===== 自定义编号 ===== */
+        .btn-custom {
+            width: 100%; margin-top: 12px; height: 48px;
+            border: 1.5px dashed #b9bef0; border-radius: 14px;
+            background: #fff; color: #5b63e8; font-size: 15px; font-weight: 600;
+            cursor: pointer; transition: transform .12s ease, background .2s, color .2s, border-color .2s;
+            display: flex; align-items: center; justify-content: center; gap: 6px;
+        }
+        .btn-custom:active { transform: scale(.97); }
+        .btn-custom.active {
+            border-style: solid; border-color: transparent;
+            background: linear-gradient(135deg, #4f6ef7, #8f5cf0); color: #fff;
+            box-shadow: 0 6px 16px rgba(106, 92, 255, .4);
+        }
+        .custom-row {
+            display: none; margin-top: 12px; gap: 10px;
+            animation: slideDown .2s ease;
+        }
+        .custom-row.show { display: flex; }
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-6px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+        .custom-row input {
+            flex: 1; height: 48px; border: 1px solid #e4e7f2; border-radius: 12px;
+            background: #f6f7fc; padding: 0 14px; font-size: 18px; font-weight: 700;
+            font-family: 'SF Mono', Menlo, Consolas, monospace; color: #2a3350;
+            letter-spacing: 6px; text-align: center; outline: none;
+            transition: border-color .2s, box-shadow .2s;
+        }
+        .custom-row input:focus { border-color: #6a5cff; box-shadow: 0 0 0 3px rgba(106, 92, 255, .15); background: #fff; }
+        .custom-row input.err { border-color: #f06060; box-shadow: 0 0 0 3px rgba(240, 96, 96, .15); animation: shake .3s; }
+        @keyframes shake {
+            0%,100% { transform: translateX(0); } 25% { transform: translateX(-5px); }
+            50% { transform: translateX(5px); } 75% { transform: translateX(-3px); }
+        }
+        .custom-row button {
+            height: 48px; padding: 0 22px; border: none; border-radius: 12px;
+            background: linear-gradient(135deg, #4f6ef7, #8f5cf0); color: #fff;
+            font-size: 15px; font-weight: 600; cursor: pointer; transition: transform .12s ease;
+        }
+        .custom-row button:active { transform: scale(.95); }
+
+        /* ===== 二维码展示区 ===== */
+        .qr-wrap { display: flex; flex-direction: column; align-items: center; padding: 6px 0 2px; }
+        .qr-holder {
+            padding: 10px; border: 1px solid #eee; border-radius: 14px;
+            background: #fff; line-height: 0;
+            width: 242px; height: 242px;
+            display: flex; align-items: center; justify-content: center;
+        }
+        /* ✅ 微信长按适配：隐藏Canvas，只显示转换后的img */
+        .qr-holder canvas { display: none !important; }
+        .qr-holder img {
+            display: block !important; width: 220px !important; height: 220px !important;
+            -webkit-user-drag: none; user-select: none;
+        }
+        .qr-desc { margin-top: 14px; font-size: 15px; font-weight: 600; color: #2a3350; text-align: center; }
+        .qr-desc b { color: #5b63e8; }
+        .qr-meta {
+            margin-top: 8px; font-size: 12.5px; color: #8a90a6; text-align: center; line-height: 1.7;
+            display: flex; flex-direction: column; align-items: center;
+        }
+        .qr-count {
+            display: inline-flex; align-items: center; gap: 5px;
+            background: #f0f1fb; border-radius: 999px; padding: 3px 12px;
+            font-variant-numeric: tabular-nums; color: #5b63e8; font-weight: 600;
+        }
+        .qr-count.warn { background: #fdeeee; color: #e05252; }
+        .qr-placeholder, .qr-error {
+            width: 242px; height: 242px; display: flex; flex-direction: column; gap: 8px;
+            align-items: center; justify-content: center; border: 1.5px dashed #d8dcf0;
+            border-radius: 14px; color: #a8adc6; font-size: 14px; text-align: center; line-height: 1.6;
+        }
+        .qr-error { color: #e05252; border-color: #f0b9b9; }
+        .qr-hint { font-size: 12px; }
+
+        .footer { text-align: center; color: rgba(255,255,255,.75); font-size: 12px; padding: 4px 0 8px; line-height: 1.8; }
     </style>
 </head>
 <body>
-    <div class="container">
-        <div class="tabs">
-            <div class="tab active" data-tab="tab1">001</div>
-            <div class="tab" data-tab="tab2">002</div>
+    <div class="page">
+        <div class="header">
+            <h1>🅿️ 停车优惠券</h1>
+            <p>选择车位编号，长按二维码识别领取</p>
         </div>
-        <div class="content" id="contentArea"></div>
+
+        <div class="card">
+            <div class="card-title">选择车位编号</div>
+            <div class="grid" id="btnGrid"></div>
+            <button class="btn-custom" id="customBtn">✎ 自定义编号</button>
+            <div class="custom-row" id="customRow">
+                <input id="customInput" type="text" inputmode="numeric" maxlength="3" placeholder="后三位" autocomplete="off">
+                <button id="customOk">生成</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">领取二维码</div>
+            <div class="qr-wrap" id="qrArea">
+                <div class="qr-placeholder">👆<br>请先选择上方编号</div>
+            </div>
+        </div>
+
+        <div class="footer">二维码有效期 5 分钟 · 过期后请重新点击编号生成</div>
     </div>
 
 <script>
@@ -81,14 +174,7 @@
  * ============================================
  */
 const Obfuscator = (() => {
-    const KEY = 'SunKinPark2026!'; 
-
-    function encode(str) {
-        let r = '';
-        for (let i = 0; i < str.length; i++)
-            r += (str.charCodeAt(i) ^ KEY.charCodeAt(i % KEY.length)).toString(16).padStart(4, '0');
-        return r;
-    }
+    const KEY = 'SunKinPark2026!';
 
     function decode(hex) {
         try {
@@ -98,31 +184,32 @@ const Obfuscator = (() => {
             return r;
         } catch (e) { return ''; }
     }
-    return { encode, decode };
+    return { decode };
 })();
 
 /**
  * ============================================
  *  2. 配置区
+ *    head = 固定域名/路径 + fzCode 前缀（密文存储，源码中不可见明文）
+ *    tail = "&timestamp="（密文存储）
+ *    完整链接 = head + 后三位 + tail + (当前时间戳 + 300秒)
  * ============================================
  */
-const CONFIG = {
-    tab1: {
-        cipher: '003b0001001a003b001a0054007f004e00140011001c004300470058004a003a001b004000280007004100310011001b0044006200510040005d0048003d0012002d0024001c001e003f000f0038001e005f0040001d007c0054003e0005003a0024003e003600110011000200540054004a00710059004500360048002a00080059005e006000510042005b000200020001000400070027001c0003002e001a001a0031000c00020056',
-        desc: '扫描领取 001 优惠券'
-    },
-    tab2: {
-        cipher: '003b0001001a003b001a0054007f004e00140011001c004300470058004a003a001b004000280007004100310011001b0044006200510040005d0048003d0012002d0024001c001e003f000f0038001e005f0040001d007c0054003e0005003a0024003e003600110011000200540054004a00710059004500360048002a00080059005e006000510042005b000200020007000600070027001c0003002e001a001a0031000c00020056', // 同上方式生成
-        desc: '扫描领取 002 优惠券'
-    }
+const PARTS = {
+    // 解码后为: https://fz.sunkin.cn/api/ParkingCouponJump/JumpToWXApp?fzCode=DC0000000
+    head: '003b0001001a003b001a0054007f004e00140011001c004300470058004a003a001b004000280007004100310011001b0044006200510040005d0048003d0012002d0024001c001e003f000f0038001e005f0040001d007c0054003e0005003a0024003e003600110011000200540054004a00710059004500360048002a00080059005e006000510042005b0002',
+    // 解码后为: &timestamp=
+    tail: '0075000100070026000c001d00240000001f001b000f'
 };
 
-const decodedUrls = {};
-function initUrls() {
-    for (const [k, v] of Object.entries(CONFIG)) {
-        decodedUrls[k] = Obfuscator.decode(v.cipher);
-    }
-}
+// 按钮编号（fzCode 后三位），232 ~ 250，按需增删即可
+const SUFFIXES = [
+    '232', '233', '234', '235', '236', '237', '238',
+    '239', '240', '241', '242', '243', '244', '245',
+    '246', '247', '248', '249', '250', '251'
+];
+
+let countdownTimer = null;
 
 /**
  * ============================================
@@ -130,33 +217,59 @@ function initUrls() {
  * ============================================
  */
 function getFutureTimestamp() {
-    return Math.floor(Date.now() / 1000) + 300;
+    return Math.floor(Date.now() / 1000) + 300; // 当前时间 + 5 分钟
 }
 
-function switchTab(tabId, el) {
-    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+function buildUrl(suffix) {
+    return Obfuscator.decode(PARTS.head) + suffix + Obfuscator.decode(PARTS.tail) + getFutureTimestamp();
+}
+
+function setActiveButton(el) {
+    document.querySelectorAll('.btn, .btn-custom').forEach(b => b.classList.remove('active'));
     if (el) el.classList.add('active');
+}
 
-    const contentArea = document.getElementById('contentArea');
-    const baseUrl = decodedUrls[tabId];
-    const desc = CONFIG[tabId]?.desc || '';
+function startCountdown(expireTs) {
+    clearInterval(countdownTimer);
+    const el = document.getElementById('qrCount');
+    if (!el) return;
+    const tick = () => {
+        const left = expireTs - Math.floor(Date.now() / 1000);
+        if (left <= 0) {
+            el.textContent = '⏰ 已过期，请重新生成';
+            el.classList.add('warn');
+            clearInterval(countdownTimer);
+            return;
+        }
+        const m = Math.floor(left / 60), s = left % 60;
+        el.textContent = `⏳ 剩余 ${m}:${String(s).padStart(2, '0')}`;
+        el.classList.toggle('warn', left <= 60);
+    };
+    tick();
+    countdownTimer = setInterval(tick, 1000);
+}
 
-    if (!baseUrl) {
-        contentArea.innerHTML = `<div class="qrcode-error">⚠️ 配置错误<br>请检查密文是否正确</div>`;
-        return;
-    }
+function renderQr(suffix, activeEl) {
+    setActiveButton(activeEl);
+    clearInterval(countdownTimer);
 
-    const fullUrl = baseUrl + getFutureTimestamp();
-    contentArea.innerHTML = `
-        <div style="text-align:center;">
-            <div id="qrcode-container"></div>
-            <div class="qrcode-desc">${desc}</div>
+    const qrArea = document.getElementById('qrArea');
+    const fullUrl = buildUrl(suffix);
+    const expireTs = getFutureTimestamp();
+    const expireTime = new Date(expireTs * 1000).toLocaleTimeString('zh-CN', { hour12: false });
+
+    qrArea.innerHTML = `
+        <div class="qr-holder" id="qrcode-container"></div>
+        <div class="qr-desc">长按识别 · 领取 <b>${suffix}</b> 号优惠券</div>
+        <div class="qr-meta">
+            <span class="qr-count" id="qrCount">⏳ 剩余 5:00</span>
+            <span class="qr-hint">有效期至 ${expireTime} · 微信长按或扫一扫识别</span>
         </div>`;
 
     try {
         const container = document.getElementById('qrcode-container');
-        
-        // ✅ 关键修复：强制使用 Canvas 渲染模式，以便我们手动提取 DataURL
+
+        // ✅ 强制 Canvas 渲染，再手动提取 DataURL 转 img，保证微信内可长按识别
         new QRCode(container, {
             text: fullUrl,
             width: 220,
@@ -164,26 +277,20 @@ function switchTab(tabId, el) {
             colorDark: "#000000",
             colorLight: "#ffffff",
             correctLevel: QRCode.CorrectLevel.H,
-            useSVG: false // 确保使用 Canvas 而非 SVG
+            useSVG: false
         });
 
-        // ✅ 等待 QRCode 内部异步渲染完成后，将 Canvas 转为 img
-        // qrcode.js 内部使用了 setTimeout 0 进行绘制，所以这里用 requestAnimationFrame + setTimeout 确保时序正确
+        // ✅ qrcode.js 内部 setTimeout(0) 绘制，待其完成后把 Canvas 转为 img
         requestAnimationFrame(() => {
             setTimeout(() => {
                 const canvas = container.querySelector('canvas');
                 const oldImg = container.querySelector('img');
-                
                 if (canvas) {
                     try {
                         const dataUrl = canvas.toDataURL('image/png');
-                        
-                        // 创建新的、对微信友好的 img 标签
                         const wxImg = document.createElement('img');
                         wxImg.src = dataUrl;
                         wxImg.alt = '优惠券二维码';
-                        
-                        // 移除旧的自动生成元素，插入新图片
                         if (oldImg) oldImg.remove();
                         canvas.remove();
                         container.appendChild(wxImg);
@@ -194,30 +301,80 @@ function switchTab(tabId, el) {
             }, 50);
         });
 
+        startCountdown(expireTs);
     } catch (e) {
         console.error('二维码生成失败:', e);
-        document.getElementById('qrcode-container').outerHTML = 
-            `<div class="qrcode-error">😞 二维码生成失败<br>请刷新页面重试</div>`;
+        qrArea.innerHTML = `<div class="qr-error">😞 二维码生成失败<br>请重新选择编号</div>`;
     }
 }
 
-// 初始化
+/**
+ * ============================================
+ *  4. 初始化
+ * ============================================
+ */
 window.onload = () => {
+    const qrArea = document.getElementById('qrArea');
     if (typeof QRCode === 'undefined') {
-        document.getElementById('contentArea').innerHTML = 
-            `<div class="qrcode-error">😞 核心组件加载失败<br>请检查网络后刷新页面</div>`;
+        qrArea.innerHTML = `<div class="qr-error">😞 核心组件加载失败<br>请检查网络后刷新页面</div>`;
         return;
     }
 
-    initUrls();
-    
-    document.querySelector('.tabs').addEventListener('click', e => {
-        const tab = e.target.closest('.tab');
-        if (tab?.dataset.tab) switchTab(tab.dataset.tab, tab);
+    // 生成编号按钮
+    const grid = document.getElementById('btnGrid');
+    SUFFIXES.forEach(s => {
+        const b = document.createElement('button');
+        b.className = 'btn';
+        b.type = 'button';
+        b.textContent = s;
+        b.addEventListener('click', () => {
+            document.getElementById('customRow').classList.remove('show');
+            renderQr(s, b);
+        });
+        grid.appendChild(b);
     });
 
-    const first = document.querySelector('.tab.active');
-    switchTab(first?.dataset.tab || 'tab1', first);
+    // 自定义编号按钮：展开/收起输入行
+    const customBtn = document.getElementById('customBtn');
+    const customRow = document.getElementById('customRow');
+    const customInput = document.getElementById('customInput');
+    const customOk = document.getElementById('customOk');
+
+    customBtn.addEventListener('click', () => {
+        const willShow = !customRow.classList.contains('show');
+        customRow.classList.toggle('show', willShow);
+        customBtn.classList.toggle('active', willShow);
+        if (willShow) {
+            customInput.value = '';
+            customInput.focus();
+        } else {
+            setActiveButton(null);
+        }
+    });
+
+    const submitCustom = () => {
+        const v = customInput.value.trim();
+        if (!/^\d{3}$/.test(v)) {
+            customInput.classList.remove('err');
+            void customInput.offsetWidth; // 重新触发抖动动画
+            customInput.classList.add('err');
+            customInput.focus();
+            return;
+        }
+        customInput.classList.remove('err');
+        customRow.classList.remove('show');
+        customBtn.textContent = `✎ 自定义 · 当前 ${v}`;
+        renderQr(v, customBtn);
+    };
+    customOk.addEventListener('click', submitCustom);
+    customInput.addEventListener('keydown', e => { if (e.key === 'Enter') submitCustom(); });
+    customInput.addEventListener('input', () => {
+        customInput.value = customInput.value.replace(/\D/g, '').slice(0, 3);
+        customInput.classList.remove('err');
+    });
+
+    // 默认选中第一个编号
+    grid.querySelector('.btn')?.click();
 };
 </script>
 </body>
